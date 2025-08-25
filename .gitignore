@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.env
+venv/
+
+# Datenbank
+smap.db
+
+# IDE-spezifisch
+.idea/
+.vscode/
+
+# Generierte Dateien
+generated_reports/

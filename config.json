@@ -1,0 +1,14 @@
+{
+  "ANOMALY_UPPER_THRESHOLD_MS": 500.0,
+  "ANOMALY_MIN_CYCLES_FOR_STATS": 50,
+  "ANOMALY_STD_DEV_FACTOR": 3.0,
+  "HARDWARE_SETTINGS": {
+    "mode": "arduino",
+    "arduino_config": {
+      "port": "COM12",
+      "baudrate": 115200,
+      "io_pairs": []
+    },
+    "force_gauge_config": null
+  }
+}

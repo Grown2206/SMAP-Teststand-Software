@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMAP v3.2 - Erweiterte Messungen</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom/dist/chartjs-plugin-zoom.min.js"></script>
+</head>
+<body>
+    <div class="app-layout">
+        <nav class="sidebar">
+            <div class="sidebar-header"><img src="assets/logo.png" alt="Logo" class="sidebar-logo"><h3>SMAP v3.2</h3></div>
+            <ul class="sidebar-menu">
+                <li><a href="#dashboard" class="nav-link active"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a></li>
+                <li><a href="#force-measurement" class="nav-link"><i class="fas fa-balance-scale-right"></i> <span>Kraftmessung</span></a></li>
+                <li><a href="#components" class="nav-link"><i class="fas fa-cogs"></i> <span>Komponenten</span></a></li>
+                <li><a href="#templates" class="nav-link"><i class="fas fa-file-alt"></i> <span>Vorlagen</span></a></li>
+                <li><a href="#archive" class="nav-link"><i class="fas fa-archive"></i> <span>Test-Archiv</span></a></li>
+                <li><a href="#settings" class="nav-link"><i class="fas fa-sliders-h"></i> <span>Einstellungen</span></a></li>
+                <li><a href="#hardware" class="nav-link"><i class="fas fa-microchip"></i> <span>Hardware</span></a></li>
+            </ul>
+        </nav>
+        <main class="main-content">
+            <section id="dashboard-view" class="view active">
+                 <h1>Dashboard</h1>
+                <div class="grid-container-dashboard">
+                    <div class="card">
+                        <h2>Neuen Testlauf starten</h2>
+                        <form id="start-test-form">
+                            <div class="form-grid-2"><div class="form-group"><label for="component-id">Komponente:</label><select id="component-id" required></select></div><div class="form-group"><label for="template-select">Vorlage:</label><select id="template-select"><option value="">Manuelle Eingabe</option></select></div></div>
+                            <fieldset id="manual-params-fieldset"><legend>Manuelle Test-Parameter</legend><div class="form-grid-4"><div class="form-group"><label for="total-cycles">Zyklen:</label><input type="number" id="total-cycles" value="1000" required></div><div class="form-group"><label for="time-high-ms">Aktiv (ms):</label><input type="number" id="time-high-ms" value="50" required></div><div class="form-group"><label for="time-low-ms">Inaktiv (ms):</label><input type="number" id="time-low-ms" value="50" required></div><div class="form-group"><label for="wait-ms">Wartezeit (ms):</label><input type="number" id="wait-ms" value="0" required></div></div></fieldset>
+                            <button type="submit" class="btn btn-primary">Test starten</button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h2>Digitaler Zwilling</h2>
+                        <div id="digital-twin-container">
+                            <canvas id="digital-twin-canvas"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="card" id="live-view-card" style="display: none;">
+                    <h2>Live-Testlauf</h2>
+                    <div id="live-status"><p><strong>Status:</strong> <span id="live-status-text"></span></p><p><strong>Fortschritt:</strong> <span id="live-cycle-count">0</span>/<span id="live-total-cycles">0</span></p><div class="progress-bar-container"><div class="progress-bar" id="live-progress-bar"></div></div></div>
+                    <div class="chart-container"><canvas id="live-switching-time-chart"></canvas></div>
+                    <button id="stop-test-btn" class="btn btn-danger">Test anhalten</button>
+                </div>
+            </section>
+
+            <section id="force-measurement-view" class="view">
+                <h1>Live-Kraftmessung</h1>
+                <div class="grid-container-dashboard">
+                    <div class="card">
+                        <h2>Steuerung & Anzeige</h2>
+                        <div class="form-group">
+                            <label for="force-template-select">Vorlage auswählen (optional):</label>
+                            <select id="force-template-select">
+                                <option value="">Manuelle Eingabe</option>
+                            </select>
+                        </div>
+                        <div class="force-display-container">
+                            <div id="force-live-value" class="force-value">0.000</div>
+                            <div id="force-live-unit" class="force-unit">N</div>
+                        </div>
+                        <div class="button-group">
+                            <button id="start-force-measurement-btn" class="btn btn-primary"><i class="fas fa-play"></i> Messung starten</button>
+                            <button id="stop-force-measurement-btn" class="btn btn-danger" disabled><i class="fas fa-stop"></i> Messung stoppen</button>
+                            <button id="show-create-force-template-modal-btn" class="btn" style="margin-left: 10px;"><i class="fas fa-plus"></i> Vorlage erstellen</button>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h2>Kraftverlauf</h2>
+                        <div class="chart-container" style="height: 300px;">
+                            <canvas id="force-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="components-view" class="view">
+                <h1>Komponenten verwalten</h1>
+                 <div class="card">
+                    <h2>Neue Komponente anlegen / bearbeiten</h2>
+                    <form id="create-component-form">
+                        <div class="form-grid-2">
+                            <div class="form-group"><label for="component-name">Name:</label><input type="text" id="component-name" required></div>
+                            <div class="form-group"><label for="serial-number">Seriennummer:</label><input type="text" id="serial-number" required></div>
+                            <div class="form-group"><label for="article-number">Artikelnummer:</label><input type="text" id="article-number"></div>
+                            <div class="form-group"><label for="manufacturer">Hersteller:</label><input type="text" id="manufacturer"></div>
+                            <div class="form-group"><label for="voltage">Spannung:</label><input type="text" id="voltage"></div>
+                            <div class="form-group"><label for="current">Strom:</label><input type="text" id="current"></div>
+                            <div class="form-group"><label for="operating-pressure">Betriebsdruck:</label><input type="text" id="operating-pressure"></div>
+                            <div class="form-group"><label for="target-lifetime">Soll-Lebensdauer (Zyklen):</label><input type="number" id="target-lifetime"></div>
+                        </div>
+                        <button type="submit" class="btn">Speichern</button>
+                    </form>
+                </div>
+                <div class="card">
+                    <h2>Gespeicherte Komponenten</h2>
+                    <div class="table-container"><table id="components-table"><thead><tr><th>ID</th><th>Name</th><th>SN</th><th>Lebensdauer (Zyklen)</th><th>Aktion</th></tr></thead><tbody></tbody></table></div>
+                </div>
+            </section>
+            <section id="templates-view" class="view">
+                <h1>Testvorlagen verwalten</h1>
+                <div class="card">
+                    <h2>Gespeicherte Vorlagen</h2>
+                    <div class="table-container"><table id="templates-table"><thead><tr><th>Name</th><th>Zyklen</th><th>Kanäle</th><th>Aktion</th></tr></thead><tbody></tbody></table></div>
+                    <button id="show-create-template-modal-btn" class="btn" style="margin-top: 20px;"><i class="fas fa-plus"></i> Neue Vorlage</button>
+                </div>
+            </section>
+            <section id="archive-view" class="view">
+                <h1>Test-Archiv</h1>
+                <div class="card"><div class="filter-bar"><input type="text" id="search-input" placeholder="Suche..."></div><div class="table-container"><table id="archive-table"><thead><tr><th>ID</th><th>Komponente</th><th>Startzeit</th><th>Status</th><th>Zyklen</th><th>Aktionen</th></tr></thead><tbody></tbody></table></div></div>
+            </section>
+            <section id="settings-view" class="view">
+                <h1>Einstellungen</h1>
+                <div class="card"><h2>Anomalieerkennung</h2><form id="settings-form"><div class="form-group"><label for="setting-upper-threshold">Fester Grenzwert (ms):</label><input type="number" id="setting-upper-threshold" step="0.1" required></div><div class="form-group"><label for="setting-min-cycles">Min. Zyklen für Statistik:</label><input type="number" id="setting-min-cycles" required></div><div class="form-group"><label for="setting-std-dev">Faktor für Standardabweichung:</label><input type="number" id="setting-std-dev" step="0.1" required></div><button type="submit" class="btn">Einstellungen speichern</button></form></div>
+            </section>
+            <section id="hardware-view" class="view">
+                <h1>Hardware-Verwaltung</h1>
+                <div class="grid-container">
+                    <div class="card">
+                        <h2>Betriebsmodus & Konfiguration</h2>
+                        <form id="hardware-mode-form" style="margin-bottom: 20px;">
+                            <div class="form-group">
+                                <div class="radio-group">
+                                    <input type="radio" id="mode-simulated" name="hardware-mode" value="simulated" checked><label for="mode-simulated">Simulation</label>
+                                    <input type="radio" id="mode-arduino" name="hardware-mode" value="arduino"><label for="mode-arduino">Arduino Dauertest</label>
+                                    <input type="radio" id="mode-force_gauge" name="hardware-mode" value="force_gauge"><label for="mode-force_gauge">Kraftmessgerät</label>
+                                </div>
+                            </div>
+                        </form>
+                        <div id="arduino-config-card" style="display: none;">
+                            <form id="arduino-config-form">
+                                <div class="form-grid-2">
+                                    <div class="form-group"><label for="arduino-port">COM Port:</label><input type="text" id="arduino-port"></div>
+                                    <div class="form-group"><label for="arduino-baudrate">Baudrate:</label><input type="number" id="arduino-baudrate"></div>
+                                </div>
+                                <fieldset>
+                                    <legend>Ein-/Ausgangspaare (Kanäle)</legend>
+                                    <div id="io-pairs-container"></div>
+                                    <button type="button" id="add-io-pair-btn" class="btn" style="margin-top: 10px;"><i class="fas fa-plus"></i> Kanal hinzufügen</button>
+                                </fieldset>
+                                <button type="submit" class="btn btn-primary" style="margin-top: 20px;">Konfiguration speichern</button>
+                            </form>
+                        </div>
+                        <div id="force-gauge-config-card" style="display: none;">
+                            <form id="force-gauge-config-form">
+                                <div class="form-grid-2">
+                                    <div class="form-group"><label for="force-gauge-port">COM Port:</label><input type="text" id="force-gauge-port"></div>
+                                    <div class="form-group"><label for="force-gauge-baudrate">Baudrate:</label><input type="number" id="force-gauge-baudrate"></div>
+                                </div>
+                                <button type="submit" class="btn btn-primary" style="margin-top: 20px;">Konfiguration speichern</button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h2>Live-Kommunikations-Log</h2>
+                        <div class="log-container"><pre id="hardware-log"></pre></div>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2>Aktive Geräte</h2>
+                    <ul id="hardware-list" class="hardware-status-list"></ul>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- Modals -->
+    <div id="template-modal" class="modal"><div class="modal-content"><div class="modal-header"><h2 id="template-modal-title">Vorlage</h2><span class="close-button">&times;</span></div><div class="modal-body"><form id="template-form"><input type="hidden" id="template-id"><div class="form-group"><label for="template-name">Vorlagenname:</label><input type="text" id="template-name" required></div><div class="form-group"><label for="template-cycles">Gesamtzyklen:</label><input type="number" id="template-cycles" value="5000" required></div><fieldset><legend>Kanal-Konfiguration</legend><div id="template-channels-container"></div><button type="button" id="add-template-channel-btn" class="btn" style="margin-top: 10px;"><i class="fas fa-plus"></i> Kanal hinzufügen</button></fieldset><button type="submit" class="btn btn-primary" style="margin-top: 20px;">Speichern</button></form></div></div></div>
+    <div id="force-template-modal" class="modal"><div class="modal-content"><div class="modal-header"><h2 id="force-template-modal-title">Kraftmess-Vorlage</h2><span class="close-button">&times;</span></div><div class="modal-body"><form id="force-template-form"><input type="hidden" id="force-template-id"><div class="form-group"><label for="force-template-name">Vorlagenname:</label><input type="text" id="force-template-name" required></div><div class="form-grid-2"><div class="form-group"><label for="force-template-duration">Messdauer (s):</label><input type="number" id="force-template-duration" value="30" required></div><div class="form-group"><label for="force-template-interval">Messintervall (ms):</label><input type="number" id="force-template-interval" value="500" required></div></div><div class="form-grid-2"><div class="form-group"><label for="force-template-high">Oberer Grenzwert (N):</label><input type="number" id="force-template-high" step="0.1"></div><div class="form-group"><label for="force-template-low">Unterer Grenzwert (N):</label><input type="number" id="force-template-low" step="0.1"></div></div><button type="submit" class="btn btn-primary" style="margin-top: 20px;">Speichern</button></form></div></div></div>
+    <div id="details-modal" class="modal"><div class="modal-content"><div class="modal-header"><h2>Testlauf-Details (ID: <span id="modal-test-run-id"></span>)</h2><span class="close-button">&times;</span></div><div class="modal-body"><div class="details-grid"><p><strong>Komponente:</strong> <span id="modal-component-name"></span></p><p><strong>Status:</strong> <span id="modal-status"></span></p><p><strong>Zyklen:</strong> <span id="modal-cycles"></span></p></div><div class="tab-container"><div class="tab-buttons"><button class="tab-button active" onclick="openTab(event, 'stats-tab')">Statistik & Grafik</button><button class="tab-button" onclick="openTab(event, 'anomalies-tab')">Anomalie-Protokoll</button></div><div id="stats-tab" class="tab-content active"><div class="form-group" style="margin-top: 15px;"><label for="modal-channel-select">Angezeigter Kanal:</label><select id="modal-channel-select"></select></div><div class="stats-grid"><div class="card"><h3>Aktiv-Zeit (High)</h3><div id="stats-high" class="stats-container"></div></div><div class="card"><h3>Inaktiv-Zeit (Low)</h3><div id="stats-low" class="stats-container"></div></div></div><div class="chart-container"><canvas id="modal-chart"></canvas></div></div><div id="anomalies-tab" class="tab-content"><h3>Erkannte Anomalien</h3><div class="table-container"><table id="anomalies-table"><thead><tr><th>Zyklus</th><th>Kanal</th><th>Regel</th><th>Details</th></tr></thead><tbody></tbody></table></div></div></div></div><div class="modal-footer"><button id="export-csv-btn" class="btn"><i class="fas fa-file-csv"></i> CSV</button><button id="export-docx-btn" class="btn"><i class="fas fa-file-word"></i> DOCX</button><button id="export-pdf-btn" class="btn"><i class="fas fa-file-pdf"></i> PDF</button></div></div></div>
+    <div id="component-details-modal" class="modal"><div class="modal-content"><div class="modal-header"><h2>Komponenten-Details</h2><span class="close-button">&times;</span></div><div class="modal-body" id="component-modal-body"></div></div></div>
+
+    <!-- REFAKTORISIERT: Skripte in korrekter Reihenfolge laden -->
+    <script src="js/api_client.js"></script>
+    <script src="js/digital_twin.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/handlers.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        function openTab(evt, tabName) {
+            let i, tabcontent, tablinks;
+            tabcontent = document.getElementsByClassName("tab-content");
+            for (i = 0; i < tabcontent.length; i++) { tabcontent[i].style.display = "none"; }
+            tablinks = document.getElementsByClassName("tab-button");
+            for (i = 0; i < tablinks.length; i++) { tablinks[i].className = tablinks[i].className.replace(" active", ""); }
+            document.getElementById(tabName).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+    </script>
+</body>
+</html>

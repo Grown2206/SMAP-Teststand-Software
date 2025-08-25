@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+python-docx
+reportlab
+pandas
+scikit-learn
+matplotlib
+seaborn
+pyserial
+openpyxl
+docxtpl
+jinja2
+
